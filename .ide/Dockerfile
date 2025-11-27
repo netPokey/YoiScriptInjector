@@ -6,7 +6,7 @@ RUN curl -fsSL https://code-server.dev/install.sh | sh \
     && code-server --install-extension cnbcool.cnb-welcome \
     && code-server --install-extension formulahendry.code-runner \
     && code-server --install-extension ms-kubernetes-tools.vscode-kubernetes-tools \
-    && code-server --install-extension Tencent-Cloud.coding-copilot@3.11.12411249
+    && code-server --install-extension Tencent-Cloud.coding-copilot
 
 RUN apt-get update && \
     apt-get install -y wget unzip lsof nload htop net-tools dnsutils openssh-server \
