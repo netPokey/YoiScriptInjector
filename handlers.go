@@ -243,21 +243,140 @@ func handleLoader(w http.ResponseWriter, r *http.Request) {
     });
   }
 
+  var positionKey = 'si-toggle-pos-' + TOKEN;
+
+  function loadButtonPosition() {
+    try {
+      var cached = localStorage.getItem(positionKey);
+      if (!cached) return null;
+      var parsed = JSON.parse(cached);
+      if (typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+        return parsed;
+      }
+    } catch (err) {
+      console.warn('script-injector: 无法读取按钮位置', err);
+    }
+    return null;
+  }
+
+  function saveButtonPosition(left, top) {
+    try {
+      localStorage.setItem(positionKey, JSON.stringify({ left: left, top: top }));
+    } catch (err) {
+      console.warn('script-injector: 无法保存按钮位置', err);
+    }
+  }
+
+  function clampButtonPosition(btn, left, top) {
+    var minPadding = 10;
+    var maxLeft = Math.max(minPadding, window.innerWidth - btn.offsetWidth - minPadding);
+    var maxTop = Math.max(minPadding, window.innerHeight - btn.offsetHeight - minPadding);
+    return {
+      left: Math.min(Math.max(minPadding, left), maxLeft),
+      top: Math.min(Math.max(minPadding, top), maxTop)
+    };
+  }
+
+  function applyButtonPosition(btn, left, top, persist) {
+    var clamped = clampButtonPosition(btn, left, top);
+    btn.style.left = clamped.left + 'px';
+    btn.style.top = clamped.top + 'px';
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+    if (persist) {
+      saveButtonPosition(clamped.left, clamped.top);
+    }
+  }
+
+  function enableButtonDragging(btn) {
+    var isDragging = false;
+    var hasMoved = false;
+    var startPoint = { x: 0, y: 0 };
+    var origin = { left: 0, top: 0 };
+
+    function getPoint(evt) {
+      if (evt.touches && evt.touches[0]) {
+        return { x: evt.touches[0].clientX, y: evt.touches[0].clientY };
+      }
+      return { x: evt.clientX, y: evt.clientY };
+    }
+
+    function onPointerDown(evt) {
+      var point = getPoint(evt);
+      startPoint = point;
+      var rect = btn.getBoundingClientRect();
+      origin = { left: rect.left, top: rect.top };
+      isDragging = true;
+      hasMoved = false;
+      document.addEventListener('mousemove', onPointerMove);
+      document.addEventListener('touchmove', onPointerMove, { passive: false });
+      document.addEventListener('mouseup', onPointerUp);
+      document.addEventListener('touchend', onPointerUp);
+    }
+
+    function onPointerMove(evt) {
+      if (!isDragging) return;
+      if (evt.type === 'touchmove') evt.preventDefault();
+      var point = getPoint(evt);
+      var deltaX = point.x - startPoint.x;
+      var deltaY = point.y - startPoint.y;
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 3) {
+        hasMoved = true;
+        btn.dataset.dragging = 'true';
+      }
+      applyButtonPosition(btn, origin.left + deltaX, origin.top + deltaY, false);
+    }
+
+    function onPointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      document.removeEventListener('mousemove', onPointerMove);
+      document.removeEventListener('touchmove', onPointerMove);
+      document.removeEventListener('mouseup', onPointerUp);
+      document.removeEventListener('touchend', onPointerUp);
+      var rect = btn.getBoundingClientRect();
+      applyButtonPosition(btn, rect.left, rect.top, true);
+      if (hasMoved) {
+        setTimeout(function() { btn.dataset.dragging = 'false'; }, 0);
+      }
+    }
+
+    btn.addEventListener('mousedown', function(evt) {
+      if (evt.button !== 0) return;
+      onPointerDown(evt);
+    });
+    btn.addEventListener('touchstart', function(evt) {
+      evt.preventDefault();
+      onPointerDown(evt);
+    }, { passive: false });
+  }
+
   // 创建悬浮按钮
   function createToggleButton() {
     if (document.getElementById('si-toggle-btn')) return;
     
     var btn = document.createElement('div');
     btn.id = 'si-toggle-btn';
-    btn.style.cssText = 'position:fixed;bottom:20px;right:20px;width:45px;height:45px;border-radius:50%;cursor:pointer;z-index:999999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);transition:all 0.3s;background:#9ece6a;';
-    btn.title = '脚本已启用 (点击关闭)';
+    btn.style.cssText = 'position:fixed;bottom:20px;right:20px;width:45px;height:45px;border-radius:50%;cursor:pointer;z-index:999999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);background:#9ece6a;user-select:none;touch-action:none;';
+    btn.title = '脚本已启用 (双击关闭)';
     btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1b26" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
     
-    btn.onmouseenter = function() { this.style.transform = 'scale(1.1)'; };
-    btn.onmouseleave = function() { this.style.transform = 'scale(1)'; };
-    btn.onclick = function() { toggleGlobal(false); };
+    btn.addEventListener('dblclick', function(e) {
+      if (btn.dataset.dragging === 'true') {
+        e.preventDefault();
+        return;
+      }
+      toggleGlobal(false);
+    });
     
     document.body.appendChild(btn);
+
+    var savedPosition = loadButtonPosition();
+    if (savedPosition) {
+      applyButtonPosition(btn, savedPosition.left, savedPosition.top, false);
+    }
+    
+    enableButtonDragging(btn);
   }
 
   // 初始化
@@ -293,20 +412,203 @@ func generateToggleButtonJS(userID, baseURL string, enabled bool) string {
     });
   }
 
+  var positionKey = 'si-toggle-pos-' + TOKEN;
+
+  function loadButtonPosition() {
+    try {
+      var cached = localStorage.getItem(positionKey);
+      if (!cached) return null;
+      var parsed = JSON.parse(cached);
+      if (typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+        return parsed;
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  function saveButtonPosition(left, top) {
+    try {
+      localStorage.setItem(positionKey, JSON.stringify({ left: left, top: top }));
+    } catch (err) {}
+  }
+
+  function clampButtonPosition(btn, left, top) {
+    var minPadding = 10;
+    var maxLeft = Math.max(minPadding, window.innerWidth - btn.offsetWidth - minPadding);
+    var maxTop = Math.max(minPadding, window.innerHeight - btn.offsetHeight - minPadding);
+    return {
+      left: Math.min(Math.max(minPadding, left), maxLeft),
+      top: Math.min(Math.max(minPadding, top), maxTop)
+    };
+  }
+
+  function snapToEdge(btn, left, top) {
+    var btnW = btn.offsetWidth;
+    var btnH = btn.offsetHeight;
+    var winW = window.innerWidth;
+    var winH = window.innerHeight;
+    var centerX = left + btnW / 2;
+    var centerY = top + btnH / 2;
+    var distLeft = left;
+    var distRight = winW - left - btnW;
+    var distTop = top;
+    var distBottom = winH - top - btnH;
+    var minDist = Math.min(distLeft, distRight, distTop, distBottom);
+    var hideOffset = btnW * 0.4;
+    if (minDist === distLeft) {
+      return { left: -hideOffset, top: Math.max(10, Math.min(top, winH - btnH - 10)), edge: 'left' };
+    } else if (minDist === distRight) {
+      return { left: winW - btnW + hideOffset, top: Math.max(10, Math.min(top, winH - btnH - 10)), edge: 'right' };
+    } else if (minDist === distTop) {
+      return { left: Math.max(10, Math.min(left, winW - btnW - 10)), top: -hideOffset, edge: 'top' };
+    } else {
+      return { left: Math.max(10, Math.min(left, winW - btnW - 10)), top: winH - btnH + hideOffset, edge: 'bottom' };
+    }
+  }
+
+  function applyButtonPosition(btn, left, top, persist) {
+    var clamped = clampButtonPosition(btn, left, top);
+    btn.style.left = clamped.left + 'px';
+    btn.style.top = clamped.top + 'px';
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+    if (persist) {
+      saveButtonPosition(clamped.left, clamped.top);
+    }
+  }
+
+  function applySnappedPosition(btn, left, top) {
+    btn.style.left = left + 'px';
+    btn.style.top = top + 'px';
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+  }
+
+  function enableButtonDragging(btn) {
+    var isDragging = false;
+    var hasMoved = false;
+    var startPoint = { x: 0, y: 0 };
+    var origin = { left: 0, top: 0 };
+    var snappedPos = null;
+
+    function getPoint(evt) {
+      if (evt.touches && evt.touches[0]) {
+        return { x: evt.touches[0].clientX, y: evt.touches[0].clientY };
+      }
+      return { x: evt.clientX, y: evt.clientY };
+    }
+
+    function onPointerDown(evt) {
+      var point = getPoint(evt);
+      startPoint = point;
+      var rect = btn.getBoundingClientRect();
+      origin = { left: rect.left, top: rect.top };
+      isDragging = true;
+      hasMoved = false;
+      btn.style.opacity = '1';
+      document.addEventListener('mousemove', onPointerMove);
+      document.addEventListener('touchmove', onPointerMove, { passive: false });
+      document.addEventListener('mouseup', onPointerUp);
+      document.addEventListener('touchend', onPointerUp);
+    }
+
+    function onPointerMove(evt) {
+      if (!isDragging) return;
+      if (evt.type === 'touchmove') evt.preventDefault();
+      var point = getPoint(evt);
+      var deltaX = point.x - startPoint.x;
+      var deltaY = point.y - startPoint.y;
+      if (Math.abs(deltaX) + Math.abs(deltaY) > 3) {
+        hasMoved = true;
+        btn.dataset.dragging = 'true';
+      }
+      applyButtonPosition(btn, origin.left + deltaX, origin.top + deltaY, false);
+    }
+
+    function onPointerUp() {
+      if (!isDragging) return;
+      isDragging = false;
+      document.removeEventListener('mousemove', onPointerMove);
+      document.removeEventListener('touchmove', onPointerMove);
+      document.removeEventListener('mouseup', onPointerUp);
+      document.removeEventListener('touchend', onPointerUp);
+      var rect = btn.getBoundingClientRect();
+      saveButtonPosition(rect.left, rect.top);
+      snappedPos = snapToEdge(btn, rect.left, rect.top);
+      btn.dataset.edge = snappedPos.edge;
+      applySnappedPosition(btn, snappedPos.left, snappedPos.top);
+      btn.style.opacity = '0.4';
+      if (hasMoved) {
+        setTimeout(function() { btn.dataset.dragging = 'false'; }, 0);
+      }
+    }
+
+    btn.addEventListener('mousedown', function(evt) {
+      if (evt.button !== 0) return;
+      onPointerDown(evt);
+    });
+    btn.addEventListener('touchstart', function(evt) {
+      evt.preventDefault();
+      onPointerDown(evt);
+    }, { passive: false });
+
+    btn.addEventListener('mouseenter', function() {
+      if (btn.dataset.dragging === 'true') return;
+      btn.dataset.hovered = 'true';
+      var saved = loadButtonPosition();
+      if (saved) {
+        var clamped = clampButtonPosition(btn, saved.left, saved.top);
+        applySnappedPosition(btn, clamped.left, clamped.top);
+      }
+      btn.style.opacity = '1';
+    });
+    btn.addEventListener('mouseleave', function() {
+      if (btn.dataset.dragging === 'true') return;
+      btn.dataset.hovered = 'false';
+      setTimeout(function() {
+        if (btn.dataset.hovered === 'true' || btn.dataset.dragging === 'true') return;
+        var saved = loadButtonPosition();
+        if (saved) {
+          snappedPos = snapToEdge(btn, saved.left, saved.top);
+          btn.dataset.edge = snappedPos.edge;
+          applySnappedPosition(btn, snappedPos.left, snappedPos.top);
+        }
+        btn.style.opacity = '0.4';
+      }, 50);
+    });
+
+    var saved = loadButtonPosition();
+    if (saved) {
+      snappedPos = snapToEdge(btn, saved.left, saved.top);
+      btn.dataset.edge = snappedPos.edge;
+      applySnappedPosition(btn, snappedPos.left, snappedPos.top);
+    } else {
+      snappedPos = snapToEdge(btn, window.innerWidth - 65, window.innerHeight - 65);
+      btn.dataset.edge = snappedPos.edge;
+      applySnappedPosition(btn, snappedPos.left, snappedPos.top);
+    }
+  }
+
   function createToggleButton() {
     if (document.getElementById('si-toggle-btn')) return;
     
     var btn = document.createElement('div');
     btn.id = 'si-toggle-btn';
-    btn.style.cssText = 'position:fixed;bottom:20px;right:20px;width:45px;height:45px;border-radius:50%;cursor:pointer;z-index:999999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);transition:all 0.3s;background:#f7768e;';
-    btn.title = '脚本已关闭 (点击启用)';
-    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1b26" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    btn.style.cssText = 'position:fixed;bottom:20px;right:20px;width:45px;height:45px;border-radius:50%;cursor:pointer;z-index:999999;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);background:#f7768e;user-select:none;touch-action:none;opacity:0.4;transition:opacity 0.2s;';
+    btn.title = '脚本已关闭 (双击启用)';
+    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1a1b26" stroke-width="2.5" stroke-linecap="round"><path d="M18.36 6.64A9 9 0 0 1 20.77 12"/><path d="M3.23 12a9 9 0 0 1 2.41-5.36"/><path d="M12 2a9.96 9.96 0 0 1 6.36 2.64"/><path d="M12 22a9.96 9.96 0 0 1-6.36-2.64"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
     
-    btn.onmouseenter = function() { this.style.transform = 'scale(1.1)'; };
-    btn.onmouseleave = function() { this.style.transform = 'scale(1)'; };
-    btn.onclick = function() { toggleGlobal(true); };
+    btn.addEventListener('dblclick', function(e) {
+      if (btn.dataset.dragging === 'true') {
+        e.preventDefault();
+        return;
+      }
+      toggleGlobal(true);
+    });
     
     document.body.appendChild(btn);
+    
+    enableButtonDragging(btn);
   }
 
   if (document.readyState === 'loading') {
