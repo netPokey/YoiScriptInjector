@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script Injector - 脚本注入管理系统</title>
+    <style>
+        :root {
+            --bg-primary: #1a1b26;
+            --bg-secondary: #24283b;
+            --bg-tertiary: #414868;
+            --text-primary: #c0caf5;
+            --text-secondary: #9aa5ce;
+            --accent: #7aa2f7;
+            --accent-hover: #89b4fa;
+            --success: #9ece6a;
+            --danger: #f7768e;
+            --warning: #e0af68;
+            --border: #414868;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        header h1 span {
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 15px;
+        }
+
+        section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        section h2 {
+            color: var(--accent);
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        section h3 {
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            margin: 20px 0 10px;
+        }
+
+        p {
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+
+        ul,
+        ol {
+            margin-left: 25px;
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            background: var(--bg-primary);
+            color: var(--success);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+            font-size: 0.9em;
+        }
+
+        pre {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-x: auto;
+            margin: 15px 0;
+            border: 1px solid var(--border);
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            line-height: 1.6;
+        }
+
+        .highlight {
+            color: var(--accent);
+        }
+
+        .comment {
+            color: var(--text-secondary);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        td {
+            color: var(--text-secondary);
+        }
+
+        td code {
+            color: var(--warning);
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 25px;
+            background: var(--accent);
+            color: var(--bg-primary);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .actions {
+            margin-top: 25px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .feature-item {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .feature-item h4 {
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .feature-item p {
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+
+        .icon svg {
+            stroke: var(--bg-primary);
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Script<span>Injector</span></h1>
+            <p>轻量级脚本注入管理系统，类似油猴的内部系统扩展方案</p>
+            <span class="badge">Go + SQLite + Monaco Editor</span>
+        </header>
+
+        <section>
+            <h2>功能特点</h2>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                        </svg>
+                    </div>
+                    <h4>动态注入</h4>
+                    <p>一行代码嵌入，自动匹配 URL 加载脚本</p>
+                </div>
+                <div class="feature-item">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 6v6l4 2" />
+                        </svg>
+                    </div>
+                    <h4>实时控制</h4>
+                    <p>页面悬浮按钮，一键开关脚本</p>
+                </div>
+                <div class="feature-item">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                        </svg>
+                    </div>
+                    <h4>代码编辑</h4>
+                    <p>Monaco Editor，语法高亮支持</p>
+                </div>
+                <div class="feature-item">
+                    <div class="icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                    </div>
+                    <h4>用户隔离</h4>
+                    <p>基于 Token 的用户脚本隔离</p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>快速开始</h2>
+
+            <h3>1. 启动服务</h3>
+            <pre><code><span class="comment"># 编译</span>
+go build -o script-injector .
+
+<span class="comment"># 运行</span>
+./script-injector
+
+<span class="comment"># 服务启动在 http://localhost:8080</span></code></pre>
+
+            <h3>2. 访问管理页面</h3>
+            <p>打开浏览器访问管理页面，创建和编辑你的脚本：</p>
+            <pre><code>http://localhost:8080/admin?token=<span class="highlight">你的用户标识</span></code></pre>
+
+            <h3>3. 嵌入目标系统</h3>
+            <p>在目标页面添加一行代码，即可自动加载匹配的脚本：</p>
+            <pre><code>&lt;script src="http://localhost:8080/api/loader.js?token=<span class="highlight">用户标识</span> defer"&gt;&lt;/script&gt;</code></pre>
+
+            <div class="actions">
+                <a href="/admin?token=demo" class="btn">进入管理页面</a>
+                <a href="https://github.com" class="btn btn-secondary" target="_blank">查看源码</a>
+            </div>
+        </section>
+
+        <section>
+            <h2>URL 匹配规则</h2>
+            <p>脚本的 URL 匹配规则支持 <code>*</code> 通配符：</p>
+            <table>
+                <tr>
+                    <th>规则示例</th>
+                    <th>说明</th>
+                </tr>
+                <tr>
+                    <td><code>https://example.com/*</code></td>
+                    <td>匹配 example.com 下所有页面</td>
+                </tr>
+                <tr>
+                    <td><code>https://example.com/app/*</code></td>
+                    <td>匹配 /app/ 路径下所有页面</td>
+                </tr>
+                <tr>
+                    <td><code>*://example.com/*</code></td>
+                    <td>匹配 http 和 https 协议</td>
+                </tr>
+                <tr>
+                    <td><code>*</code></td>
+                    <td>匹配所有页面</td>
+                </tr>
+            </table>
+        </section>
+
+        <section>
+            <h2>API 接口</h2>
+            <table>
+                <tr>
+                    <th>方法</th>
+                    <th>路径</th>
+                    <th>说明</th>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/scripts?token=xxx</code></td>
+                    <td>获取脚本列表</td>
+                </tr>
+                <tr>
+                    <td><code>POST</code></td>
+                    <td><code>/api/scripts?token=xxx</code></td>
+                    <td>创建脚本</td>
+                </tr>
+                <tr>
+                    <td><code>PUT</code></td>
+                    <td><code>/api/scripts/:id?token=xxx</code></td>
+                    <td>更新脚本</td>
+                </tr>
+                <tr>
+                    <td><code>DELETE</code></td>
+                    <td><code>/api/scripts/:id?token=xxx</code></td>
+                    <td>删除脚本</td>
+                </tr>
+                <tr>
+                    <td><code>GET/PUT</code></td>
+                    <td><code>/api/settings?token=xxx</code></td>
+                    <td>获取/设置全局开关</td>
+                </tr>
+                <tr>
+                    <td><code>GET</code></td>
+                    <td><code>/api/loader.js?token=xxx</code></td>
+                    <td>动态脚本加载器</td>
+                </tr>
+            </table>
+        </section>
+
+        <section>
+            <h2>脚本示例</h2>
+            <p>每个脚本都会在严格模式的独立作用域中执行：</p>
+            <pre><code><span class="comment">// 自动填充表单示例</span>
+document.querySelector(<span class="highlight">'#username'</span>).value = <span class="highlight">'admin'</span>;
+document.querySelector(<span class="highlight">'#password'</span>).value = <span class="highlight">'123456'</span>;
+console.log(<span class="highlight">'表单已自动填充'</span>);</code></pre>
+
+            <pre><code><span class="comment">// 添加自定义样式</span>
+const style = document.createElement(<span class="highlight">'style'</span>);
+style.textContent = <span class="highlight">`
+  .sidebar { display: none !important; }
+  .main-content { width: 100% !important; }
+`</span>;
+document.head.appendChild(style);</code></pre>
+
+            <pre><code><span class="comment">// 添加快捷键</span>
+document.addEventListener(<span class="highlight">'keydown'</span>, function(e) {
+  if (e.ctrlKey && e.key === <span class="highlight">'s'</span>) {
+    e.preventDefault();
+    document.querySelector(<span class="highlight">'#save-btn'</span>).click();
+  }
+});</code></pre>
+        </section>
+
+        <footer>
+            <p>Script Injector - 内部系统脚本扩展方案</p>
+        </footer>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>脚本注入管理</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/monaco/vs/editor/editor.main.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Script<span>Injector</span></h1>
+      <button class="btn btn-primary" onclick="createNew()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px; vertical-align: middle;">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        新建脚本
+      </button>
+    </header>
+
+    <div class="main-content">
+      <aside class="sidebar">
+        <h2>脚本列表</h2>
+        <div class="script-list" id="scriptList">
+          <!-- 动态填充 -->
+        </div>
+      </aside>
+
+      <main class="editor-panel">
+        <div id="editorEmpty" class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <p>选择或新建一个脚本开始编辑</p>
+        </div>
+
+        <div id="editorContent" style="display: none;">
+          <div class="editor-header">
+            <div class="form-group name">
+              <label>脚本名称</label>
+              <input type="text" id="scriptName" placeholder="例如: 自动填充表单">
+            </div>
+            <div class="form-group url-match">
+              <label>URL匹配规则 (支持 * 通配符)</label>
+              <input type="text" id="urlMatch" placeholder="例如: https://example.com/*">
+            </div>
+            <div class="form-group toggle-group">
+              <label class="toggle">
+                <input type="checkbox" id="scriptEnabled" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="editor-container" id="monacoContainer"></div>
+
+          <div class="editor-actions">
+            <button class="btn btn-danger" onclick="confirmDelete()" id="deleteBtn" style="display: none;">删除</button>
+            <button class="btn btn-secondary" onclick="cancelEdit()">取消</button>
+            <button class="btn btn-primary" onclick="saveScript()">保存</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- 删除确认弹窗 -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <h3>确认删除</h3>
+      <p>确定要删除这个脚本吗？此操作不可恢复。</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+        <button class="btn btn-danger" onclick="deleteScript()">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/jquery.min.js"></script>
+  <script src="/static/monaco/loader.min.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
+
