@@ -552,20 +552,21 @@ func generateToggleButtonJS(userID, baseURL string, enabled bool) string {
       onPointerDown(evt);
     }, { passive: false });
 
-    btn.addEventListener('mouseenter', function() {
+    btn.addEventListener('mouseenter', function(evt) {
       if (btn.dataset.dragging === 'true') return;
       btn.dataset.hovered = 'true';
-      var saved = loadButtonPosition();
-      if (saved) {
-        var clamped = clampButtonPosition(btn, saved.left, saved.top);
-        applySnappedPosition(btn, clamped.left, clamped.top);
-      }
+      var btnW = btn.offsetWidth;
+      var btnH = btn.offsetHeight;
+      var left = evt.clientX - btnW / 2;
+      var top = evt.clientY - btnH / 2;
+      var clamped = clampButtonPosition(btn, left, top);
+      applySnappedPosition(btn, clamped.left, clamped.top);
       btn.style.opacity = '1';
     });
     btn.addEventListener('mouseleave', function() {
       if (btn.dataset.dragging === 'true') return;
       btn.dataset.hovered = 'false';
-      setTimeout(function() {
+     setTimeout(function() {
         if (btn.dataset.hovered === 'true' || btn.dataset.dragging === 'true') return;
         var saved = loadButtonPosition();
         if (saved) {
