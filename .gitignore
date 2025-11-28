@@ -1,6 +1,9 @@
 # 编译输出
 /build/
 /tmp/
+/dist/
+script-injector
+*.db
 *.exe
 *.exe~
 *.dll

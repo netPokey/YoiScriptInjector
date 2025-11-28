@@ -71,15 +71,10 @@ for file in ${BUILD_DIR}/${APP_NAME}-*; do
         cp -r static "$pkg_dir/"
         cp -r templates "$pkg_dir/"
         
-        # 创建压缩包
+        # 创建压缩包 (统一使用 tar.gz)
         cd $BUILD_DIR
-        if [[ "$filename" == *".exe" ]]; then
-            zip -rq "../${OUTPUT_DIR}/${pkg_name}.zip" "$pkg_name" 2>/dev/null
-            echo "  ✓ ${pkg_name}.zip"
-        else
-            tar -czf "../${OUTPUT_DIR}/${pkg_name}.tar.gz" "$pkg_name" 2>/dev/null
-            echo "  ✓ ${pkg_name}.tar.gz"
-        fi
+        tar -czf "../${OUTPUT_DIR}/${pkg_name}.tar.gz" "$pkg_name" 2>/dev/null
+        echo "  ✓ ${pkg_name}.tar.gz"
         cd ..
     fi
 done
@@ -97,5 +92,6 @@ ls -lh ${OUTPUT_DIR}/
 echo ""
 echo "使用说明:"
 echo "  1. 下载对应平台的压缩包"
-echo "  2. 解压后运行可执行文件"
-echo "  3. 访问 http://localhost:8080"
+echo "  2. 解压: tar -xzf script-injector-xxx.tar.gz"
+echo "  3. 进入目录运行可执行文件"
+echo "  4. 访问 http://localhost:8080"

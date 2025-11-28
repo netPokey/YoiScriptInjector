@@ -30,7 +30,7 @@ type UserSettings struct {
 // InitDB 初始化数据库
 func InitDB() error {
 	var err error
-	db, err = sql.Open("sqlite3", "./scripts.db")
+	db, err = sql.Open("sqlite", "./scripts.db")
 	if err != nil {
 		return err
 	}
